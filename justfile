@@ -5,7 +5,7 @@ default:
 test:
     uv run pytest
 
-# Check lint rules and formatting
+# Check lint rules and formattinge
 lint:
     uv run ruff check .
     uv run ruff format --check .
@@ -30,3 +30,7 @@ plan: build
 # Deploy infrastructure changes
 deploy: build
     cd infra && uv run pulumi up
+
+# Destroy all deployed infrastructure
+destroy:
+    cd infra && uv run pulumi destroy
