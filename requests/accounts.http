@@ -1,0 +1,34 @@
+### Health check
+GET {{baseUrl}}/health
+
+### Create account
+POST {{baseUrl}}/accounts
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "settings": {
+    "currency": "USD",
+    "full_name": "Jane Doe"
+  }
+}
+
+### Create account - invalid email (expect 422)
+POST {{baseUrl}}/accounts
+Content-Type: application/json
+
+{
+  "email": "not-an-email",
+  "settings": {
+    "currency": "USD"
+  }
+}
+
+### Create account - missing currency (expect 422)
+POST {{baseUrl}}/accounts
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "settings": {}
+}

@@ -2,6 +2,7 @@
 __pycache__/
 *.pyc
 .env
+http-client.private.env.json
 .DS_Store
 build/
 .idea/

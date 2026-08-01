@@ -60,6 +60,13 @@ route = aws.apigatewayv2.Route(
     target=integration.id.apply(lambda id: f"integrations/{id}"),
 )
 
+create_account_route = aws.apigatewayv2.Route(
+    f"{resource_prefix}-create-account-route",
+    api_id=api.id,
+    route_key="POST /accounts",
+    target=integration.id.apply(lambda id: f"integrations/{id}"),
+)
+
 stage = aws.apigatewayv2.Stage(
     f"{resource_prefix}-default-stage",
     api_id=api.id,

@@ -6,7 +6,7 @@ dependencies = [
     "fastapi>=0.115",
     "mangum>=0.19",
     "uvicorn[standard]>=0.30",
-    "pydantic>=2.0",
+    "pydantic[email]>=2.0",
 ]
 
 [build-system]
