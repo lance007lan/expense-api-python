@@ -1,2 +1,16 @@
 [tool.uv.workspace]
 members = ["infra", "lambda_handler"]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.1",
+    "pytest>=9.1.1",
+    "ruff>=0.16.1",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.pytest.ini_options]
+testpaths = ["lambda_handler/tests"]

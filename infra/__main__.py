@@ -1,13 +1,3 @@
-"""Skeleton infra for expense-api-python: HTTP API (API Gateway v2) -> Lambda.
-
-NOTE: this only packages the `lambda_handler/` source tree. Third-party
-dependencies (fastapi, mangum, ...) still need to be vendored into the
-deployment artifact before the Lambda will actually run — e.g. a build step
-that pip-installs into a local `build/` dir and zips that alongside
-`lambda_handler/`, or switching this to a container-image Lambda. Left as a
-follow-up.
-"""
-
 import json
 
 import pulumi
