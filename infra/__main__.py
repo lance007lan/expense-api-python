@@ -4,9 +4,11 @@ import pulumi
 import pulumi_aws as aws
 
 app_name = "expense-api"
+env = pulumi.get_stack()
+resource_prefix = f"{app_name}-{env}"
 
 lambda_role = aws.iam.Role(
-    f"{app_name}-lambda-role",
+    f"{resource_prefix}-lambda-role",
     assume_role_policy=json.dumps(
         {
             "Version": "2012-10-17",
@@ -22,13 +24,13 @@ lambda_role = aws.iam.Role(
 )
 
 aws.iam.RolePolicyAttachment(
-    f"{app_name}-lambda-basic-execution",
+    f"{resource_prefix}-lambda-basic-execution",
     role=lambda_role.name,
     policy_arn="arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
 )
 
 lambda_fn = aws.lambda_.Function(
-    f"{app_name}-fn",
+    f"{resource_prefix}-fn",
     role=lambda_role.arn,
     runtime="python3.12",
     architectures=["arm64"],
@@ -41,12 +43,12 @@ lambda_fn = aws.lambda_.Function(
 )
 
 api = aws.apigatewayv2.Api(
-    f"{app_name}-http-api",
+    f"{resource_prefix}-http-api",
     protocol_type="HTTP",
 )
 
 integration = aws.apigatewayv2.Integration(
-    f"{app_name}-lambda-integration",
+    f"{resource_prefix}-lambda-integration",
     api_id=api.id,
     integration_type="AWS_PROXY",
     integration_uri=lambda_fn.arn,
@@ -54,21 +56,21 @@ integration = aws.apigatewayv2.Integration(
 )
 
 route = aws.apigatewayv2.Route(
-    f"{app_name}-default-route",
+    f"{resource_prefix}-default-route",
     api_id=api.id,
     route_key="$default",
     target=integration.id.apply(lambda id: f"integrations/{id}"),
 )
 
 stage = aws.apigatewayv2.Stage(
-    f"{app_name}-default-stage",
+    f"{resource_prefix}-default-stage",
     api_id=api.id,
     name="$default",
     auto_deploy=True,
 )
 
 aws.lambda_.Permission(
-    f"{app_name}-apigw-invoke-permission",
+    f"{resource_prefix}-apigw-invoke-permission",
     action="lambda:InvokeFunction",
     function=lambda_fn.name,
     principal="apigateway.amazonaws.com",
