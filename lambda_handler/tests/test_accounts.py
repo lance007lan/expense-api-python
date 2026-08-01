@@ -37,6 +37,7 @@ def test_create_account_rejects_duplicate_email():
 
     second = client.post("/accounts", json=payload)
     assert second.status_code == 409
+    assert second.json() == {"error": {"code": "http_error", "message": "Account already exists"}}
 
 
 def test_create_account_requires_currency():
@@ -45,6 +46,7 @@ def test_create_account_requires_currency():
         json={"email": "user@example.com", "settings": {}},
     )
     assert response.status_code == 422
+    assert response.json()["error"]["code"] == "validation_error"
 
 
 def test_create_account_rejects_invalid_email():
@@ -53,3 +55,4 @@ def test_create_account_rejects_invalid_email():
         json={"email": "not-an-email", "settings": {"currency": "USD"}},
     )
     assert response.status_code == 422
+    assert response.json()["error"]["code"] == "validation_error"
