@@ -4,6 +4,7 @@ members = ["infra", "lambda_handler"]
 [dependency-groups]
 dev = [
     "httpx>=0.28.1",
+    "moto[dynamodb]>=5.0",
     "pytest>=9.1.1",
     "ruff>=0.16.1",
 ]

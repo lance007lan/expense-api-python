@@ -24,7 +24,7 @@ Base table (`pk` / `sk`):
 
 This gives get-by-id and list-all-of-type-for-account access patterns for free from the base `pk`/`sk`.
 
-Global secondary indexes (populated by Expense items only):
+Planned global secondary indexes (not yet provisioned — populated by Expense items only, to be added once query patterns need them):
 
 - `gsi1-by-category`: `gsi1pk=CATEGORY#<account_id>#<category_id>`, `gsi1sk=EXPENSE#<date>#<expense_id>`
 - `gsi2-by-invoice`: `gsi2pk=INVOICE#<account_id>#<invoice_id>`, `gsi2sk=EXPENSE#<date>#<expense_id>` (sparse — only set when an expense is attached to an invoice)

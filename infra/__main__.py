@@ -7,6 +7,20 @@ app_name = "expense-api"
 env = pulumi.get_stack()
 resource_prefix = f"{app_name}-{env}"
 
+# Single-table design, all entities scoped under an account partition.
+# See README.md "DynamoDB single-table design" for the full access-pattern rationale.
+# GSIs are omitted for now and can be added later once query patterns need them.
+table = aws.dynamodb.Table(
+    f"{resource_prefix}-table",
+    billing_mode="PAY_PER_REQUEST",
+    hash_key="pk",
+    range_key="sk",
+    attributes=[
+        aws.dynamodb.TableAttributeArgs(name="pk", type="S"),
+        aws.dynamodb.TableAttributeArgs(name="sk", type="S"),
+    ],
+)
+
 lambda_role = aws.iam.Role(
     f"{resource_prefix}-lambda-role",
     assume_role_policy=json.dumps(
@@ -29,6 +43,31 @@ aws.iam.RolePolicyAttachment(
     policy_arn="arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
 )
 
+aws.iam.RolePolicy(
+    f"{resource_prefix}-lambda-table-access",
+    role=lambda_role.id,
+    policy=table.arn.apply(
+        lambda arn: json.dumps(
+            {
+                "Version": "2012-10-17",
+                "Statement": [
+                    {
+                        "Effect": "Allow",
+                        "Action": [
+                            "dynamodb:GetItem",
+                            "dynamodb:PutItem",
+                            "dynamodb:UpdateItem",
+                            "dynamodb:DeleteItem",
+                            "dynamodb:Query",
+                        ],
+                        "Resource": arn,
+                    }
+                ],
+            }
+        )
+    ),
+)
+
 lambda_fn = aws.lambda_.Function(
     f"{resource_prefix}-fn",
     role=lambda_role.arn,
@@ -36,6 +75,9 @@ lambda_fn = aws.lambda_.Function(
     architectures=["arm64"],
     handler="lambda_handler.handler.handler",
     code=pulumi.FileArchive("build"),
+    environment=aws.lambda_.FunctionEnvironmentArgs(
+        variables={"TABLE_NAME": table.name},
+    ),
     timeout=10,
     memory_size=256,
 )
@@ -84,3 +126,4 @@ aws.lambda_.Permission(
 
 pulumi.export("api_url", stage.invoke_url)
 pulumi.export("lambda_arn", lambda_fn.arn)
+pulumi.export("table_name", table.name)
