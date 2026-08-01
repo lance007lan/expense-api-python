@@ -35,9 +35,7 @@ lambda_fn = aws.lambda_.Function(
     runtime="python3.12",
     architectures=["arm64"],
     handler="lambda_handler.handler.handler",
-    code=pulumi.AssetArchive(
-        {"lambda_handler": pulumi.FileArchive("../lambda_handler/lambda_handler")}
-    ),
+    code=pulumi.FileArchive("build"),
     timeout=10,
     memory_size=256,
 )
