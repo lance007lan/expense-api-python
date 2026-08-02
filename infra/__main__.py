@@ -123,6 +123,13 @@ remove_category_route = aws.apigatewayv2.Route(
     target=integration.id.apply(lambda id: f"integrations/{id}"),
 )
 
+add_expense_route = aws.apigatewayv2.Route(
+    f"{resource_prefix}-add-expense-route",
+    api_id=api.id,
+    route_key="POST /v1/accounts/expenses",
+    target=integration.id.apply(lambda id: f"integrations/{id}"),
+)
+
 stage = aws.apigatewayv2.Stage(
     f"{resource_prefix}-default-stage",
     api_id=api.id,
