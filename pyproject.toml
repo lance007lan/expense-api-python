@@ -13,5 +13,8 @@ dev = [
 line-length = 100
 target-version = "py312"
 
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Header", "fastapi.Query", "fastapi.Path", "fastapi.Body", "fastapi.Cookie"]
+
 [tool.pytest.ini_options]
 testpaths = ["lambda_handler/tests"]

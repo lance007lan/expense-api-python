@@ -2,7 +2,7 @@
 GET {{baseUrl}}/health
 
 ### Create account
-POST {{baseUrl}}/accounts
+POST {{baseUrl}}/v1/accounts
 Content-Type: application/json
 
 {
@@ -14,7 +14,7 @@ Content-Type: application/json
 }
 
 ### Create account - invalid email (expect 422)
-POST {{baseUrl}}/accounts
+POST {{baseUrl}}/v1/accounts
 Content-Type: application/json
 
 {
@@ -25,10 +25,23 @@ Content-Type: application/json
 }
 
 ### Create account - missing currency (expect 422)
-POST {{baseUrl}}/accounts
+POST {{baseUrl}}/v1/accounts
 Content-Type: application/json
 
 {
   "email": "user@example.com",
   "settings": {}
 }
+
+### Add category
+POST {{baseUrl}}/v1/accounts/categories
+Content-Type: application/json
+X-Account-Email: user@example.com
+
+{
+  "name": "groceries"
+}
+
+### Remove category
+DELETE {{baseUrl}}/v1/accounts/categories/groceries
+X-Account-Email: user@example.com

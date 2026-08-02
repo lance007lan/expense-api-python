@@ -15,7 +15,7 @@ app.add_exception_handler(StarletteHTTPException, http_exception_handler)
 app.add_exception_handler(RequestValidationError, validation_exception_handler)
 app.add_exception_handler(Exception, unhandled_exception_handler)
 
-app.include_router(accounts.router)
+app.include_router(accounts.router, prefix="/v1")
 
 
 @app.get("/health")

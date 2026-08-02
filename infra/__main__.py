@@ -105,7 +105,21 @@ route = aws.apigatewayv2.Route(
 create_account_route = aws.apigatewayv2.Route(
     f"{resource_prefix}-create-account-route",
     api_id=api.id,
-    route_key="POST /accounts",
+    route_key="POST /v1/accounts",
+    target=integration.id.apply(lambda id: f"integrations/{id}"),
+)
+
+add_category_route = aws.apigatewayv2.Route(
+    f"{resource_prefix}-add-category-route",
+    api_id=api.id,
+    route_key="POST /v1/accounts/categories",
+    target=integration.id.apply(lambda id: f"integrations/{id}"),
+)
+
+remove_category_route = aws.apigatewayv2.Route(
+    f"{resource_prefix}-remove-category-route",
+    api_id=api.id,
+    route_key="DELETE /v1/accounts/categories/{name}",
     target=integration.id.apply(lambda id: f"integrations/{id}"),
 )
 
