@@ -28,9 +28,24 @@ plan: build
     cd infra && uv run pulumi preview
 
 # Deploy infrastructure changes
-deploy: build
+deploy: build set-test-user-password
     cd infra && uv run pulumi up
 
 # Destroy all deployed infrastructure
 destroy:
     cd infra && uv run pulumi destroy
+
+# Set the Cognito test user's password (prompts, input hidden)
+set-test-user-password:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    read -s -p "Test user password: " password
+    echo
+    cd infra && uv run pulumi config set --secret testUserPassword "$password"
+
+# Set the Cognito test user's password from a local file (first line, no trailing newline)
+set-test-user-password-from-file file:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    password="$(head -n1 "{{file}}")"
+    cd infra && uv run pulumi config set --secret testUserPassword "$password"

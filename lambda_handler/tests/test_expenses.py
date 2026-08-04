@@ -5,7 +5,6 @@ from lambda_handler.main import app
 from lambda_handler.models.expense import ExpenseModel
 
 client = TestClient(app)
-headers = {"X-Account-Email": "user@example.com"}
 
 
 def _create_account_and_category():
@@ -13,7 +12,7 @@ def _create_account_and_category():
         "/v1/accounts",
         json={"email": "user@example.com", "settings": {"currency": "USD"}},
     )
-    client.post("/v1/accounts/categories", json={"name": "groceries"}, headers=headers)
+    client.post("/v1/accounts/categories", json={"name": "groceries"})
 
 
 def test_add_expense():
@@ -22,7 +21,6 @@ def test_add_expense():
     response = client.post(
         "/v1/accounts/expenses",
         json={"amount": "12.50", "date": "2026-08-02", "category": "groceries"},
-        headers=headers,
     )
     assert response.status_code == 201
     assert response.json() == {"status": "ok"}
@@ -43,7 +41,6 @@ def test_add_expense_requires_existing_account():
     response = client.post(
         "/v1/accounts/expenses",
         json={"amount": "12.50", "date": "2026-08-02", "category": "groceries"},
-        headers=headers,
     )
     assert response.status_code == 404
     assert response.json() == {"error": {"code": "http_error", "message": "Account not found"}}
@@ -58,15 +55,6 @@ def test_add_expense_requires_existing_category():
     response = client.post(
         "/v1/accounts/expenses",
         json={"amount": "12.50", "date": "2026-08-02", "category": "does-not-exist"},
-        headers=headers,
     )
     assert response.status_code == 404
     assert response.json() == {"error": {"code": "http_error", "message": "Category not found"}}
-
-
-def test_add_expense_requires_email_header():
-    response = client.post(
-        "/v1/accounts/expenses",
-        json={"amount": "12.50", "date": "2026-08-02", "category": "groceries"},
-    )
-    assert response.status_code == 422

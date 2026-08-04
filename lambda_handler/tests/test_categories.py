@@ -3,7 +3,6 @@ from lambda_handler.main import app
 from lambda_handler.models.category import CategoryModel
 
 client = TestClient(app)
-headers = {"X-Account-Email": "user@example.com"}
 
 
 def _create_account():
@@ -16,11 +15,7 @@ def _create_account():
 def test_add_category():
     _create_account()
 
-    response = client.post(
-        "/v1/accounts/categories",
-        json={"name": "groceries"},
-        headers=headers,
-    )
+    response = client.post("/v1/accounts/categories", json={"name": "groceries"})
     assert response.status_code == 201
     assert response.json() == {"status": "ok"}
 
@@ -31,11 +26,7 @@ def test_add_category():
 
 
 def test_add_category_requires_existing_account():
-    response = client.post(
-        "/v1/accounts/categories",
-        json={"name": "groceries"},
-        headers=headers,
-    )
+    response = client.post("/v1/accounts/categories", json={"name": "groceries"})
     assert response.status_code == 404
     assert response.json() == {"error": {"code": "http_error", "message": "Account not found"}}
 
@@ -43,19 +34,19 @@ def test_add_category_requires_existing_account():
 def test_add_category_rejects_duplicate_name():
     _create_account()
     payload = {"name": "groceries"}
-    first = client.post("/v1/accounts/categories", json=payload, headers=headers)
+    first = client.post("/v1/accounts/categories", json=payload)
     assert first.status_code == 201
 
-    second = client.post("/v1/accounts/categories", json=payload, headers=headers)
+    second = client.post("/v1/accounts/categories", json=payload)
     assert second.status_code == 409
     assert second.json() == {"error": {"code": "http_error", "message": "Category already exists"}}
 
 
 def test_remove_category():
     _create_account()
-    client.post("/v1/accounts/categories", json={"name": "groceries"}, headers=headers)
+    client.post("/v1/accounts/categories", json={"name": "groceries"})
 
-    response = client.delete("/v1/accounts/categories/groceries", headers=headers)
+    response = client.delete("/v1/accounts/categories/groceries")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
 
@@ -68,11 +59,6 @@ def test_remove_category():
 
 
 def test_remove_category_not_found():
-    response = client.delete("/v1/accounts/categories/does-not-exist", headers=headers)
+    response = client.delete("/v1/accounts/categories/does-not-exist")
     assert response.status_code == 404
     assert response.json() == {"error": {"code": "http_error", "message": "Category not found"}}
-
-
-def test_add_category_requires_email_header():
-    response = client.post("/v1/accounts/categories", json={"name": "groceries"})
-    assert response.status_code == 422

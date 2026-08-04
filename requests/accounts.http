@@ -1,9 +1,25 @@
 ### Health check
 GET {{baseUrl}}/health
 
+### Log in (Cognito USER_PASSWORD_AUTH) - copy AuthenticationResult.IdToken
+# from the response into the {{token}} variable used by requests below.
+POST https://cognito-idp.{{region}}.amazonaws.com/
+Content-Type: application/x-amz-json-1.1
+X-Amz-Target: AWSCognitoIdentityProviderService.InitiateAuth
+
+{
+  "AuthFlow": "USER_PASSWORD_AUTH",
+  "ClientId": "{{cognitoClientId}}",
+  "AuthParameters": {
+    "USERNAME": "testuser@example.com",
+    "PASSWORD": "{{testUserPassword}}"
+  }
+}
+
 ### Create account
 POST {{baseUrl}}/v1/accounts
 Content-Type: application/json
+Authorization: Bearer {{token}}
 
 {
   "email": "user@example.com",
@@ -16,6 +32,7 @@ Content-Type: application/json
 ### Create account - invalid email (expect 422)
 POST {{baseUrl}}/v1/accounts
 Content-Type: application/json
+Authorization: Bearer {{token}}
 
 {
   "email": "not-an-email",
@@ -27,15 +44,28 @@ Content-Type: application/json
 ### Create account - missing currency (expect 422)
 POST {{baseUrl}}/v1/accounts
 Content-Type: application/json
+Authorization: Bearer {{token}}
 
 {
   "email": "user@example.com",
   "settings": {}
 }
 
+### Create account - missing/invalid token (expect 401)
+POST {{baseUrl}}/v1/accounts
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "settings": {
+    "currency": "USD"
+  }
+}
+
 ### Add category
 POST {{baseUrl}}/v1/accounts/categories
 Content-Type: application/json
+Authorization: Bearer {{token}}
 X-Account-Email: user@example.com
 
 {
@@ -44,4 +74,5 @@ X-Account-Email: user@example.com
 
 ### Remove category
 DELETE {{baseUrl}}/v1/accounts/categories/groceries
+Authorization: Bearer {{token}}
 X-Account-Email: user@example.com

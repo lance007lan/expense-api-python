@@ -6,6 +6,7 @@ import pulumi_aws as aws
 app_name = "expense-api"
 env = pulumi.get_stack()
 resource_prefix = f"{app_name}-{env}"
+config = pulumi.Config()
 
 # Single-table design, all entities scoped under an account partition.
 # See README.md "DynamoDB single-table design" for the full access-pattern rationale.
@@ -19,6 +20,35 @@ table = aws.dynamodb.Table(
         aws.dynamodb.TableAttributeArgs(name="pk", type="S"),
         aws.dynamodb.TableAttributeArgs(name="sk", type="S"),
     ],
+)
+
+# Cognito user pool for API auth. Login happens via USER_PASSWORD_AUTH
+# (direct username/password -> tokens through the InitiateAuth API), not a
+# Hosted UI redirect flow, since there's no frontend to redirect to yet.
+# The resulting tokens are standard JWTs validated by the API Gateway
+# JWT authorizer below.
+user_pool = aws.cognito.UserPool(
+    f"{resource_prefix}-user-pool",
+    username_attributes=["email"],
+    auto_verified_attributes=["email"],
+)
+
+user_pool_client = aws.cognito.UserPoolClient(
+    f"{resource_prefix}-user-pool-client",
+    user_pool_id=user_pool.id,
+    generate_secret=False,
+    explicit_auth_flows=["ALLOW_USER_PASSWORD_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"],
+)
+
+# Dev/test user so there's something to log in as right after deploy.
+# Set with: pulumi config set --secret testUserPassword <value>
+test_user = aws.cognito.User(
+    f"{resource_prefix}-test-user",
+    user_pool_id=user_pool.id,
+    username="testuser@example.com",
+    password=config.require_secret("testUserPassword"),
+    attributes={"email": "testuser@example.com", "email_verified": "true"},
+    message_action="SUPPRESS",
 )
 
 lambda_role = aws.iam.Role(
@@ -95,6 +125,17 @@ integration = aws.apigatewayv2.Integration(
     payload_format_version="2.0",
 )
 
+authorizer = aws.apigatewayv2.Authorizer(
+    f"{resource_prefix}-cognito-authorizer",
+    api_id=api.id,
+    authorizer_type="JWT",
+    identity_sources=["$request.header.Authorization"],
+    jwt_configuration=aws.apigatewayv2.AuthorizerJwtConfigurationArgs(
+        audiences=[user_pool_client.id],
+        issuer=user_pool.endpoint.apply(lambda endpoint: f"https://{endpoint}"),
+    ),
+)
+
 route = aws.apigatewayv2.Route(
     f"{resource_prefix}-default-route",
     api_id=api.id,
@@ -107,6 +148,8 @@ create_account_route = aws.apigatewayv2.Route(
     api_id=api.id,
     route_key="POST /v1/accounts",
     target=integration.id.apply(lambda id: f"integrations/{id}"),
+    authorization_type="JWT",
+    authorizer_id=authorizer.id,
 )
 
 add_category_route = aws.apigatewayv2.Route(
@@ -114,6 +157,8 @@ add_category_route = aws.apigatewayv2.Route(
     api_id=api.id,
     route_key="POST /v1/accounts/categories",
     target=integration.id.apply(lambda id: f"integrations/{id}"),
+    authorization_type="JWT",
+    authorizer_id=authorizer.id,
 )
 
 remove_category_route = aws.apigatewayv2.Route(
@@ -121,6 +166,8 @@ remove_category_route = aws.apigatewayv2.Route(
     api_id=api.id,
     route_key="DELETE /v1/accounts/categories/{name}",
     target=integration.id.apply(lambda id: f"integrations/{id}"),
+    authorization_type="JWT",
+    authorizer_id=authorizer.id,
 )
 
 add_expense_route = aws.apigatewayv2.Route(
@@ -128,6 +175,8 @@ add_expense_route = aws.apigatewayv2.Route(
     api_id=api.id,
     route_key="POST /v1/accounts/expenses",
     target=integration.id.apply(lambda id: f"integrations/{id}"),
+    authorization_type="JWT",
+    authorizer_id=authorizer.id,
 )
 
 stage = aws.apigatewayv2.Stage(
@@ -148,3 +197,5 @@ aws.lambda_.Permission(
 pulumi.export("api_url", stage.invoke_url)
 pulumi.export("lambda_arn", lambda_fn.arn)
 pulumi.export("table_name", table.name)
+pulumi.export("cognito_user_pool_id", user_pool.id)
+pulumi.export("cognito_user_pool_client_id", user_pool_client.id)
