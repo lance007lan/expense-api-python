@@ -1,3 +1,5 @@
+test_user_secret_name := "expense-api-dev/test-user"
+
 default:
     @just --list
 
@@ -28,24 +30,38 @@ plan: build
     cd infra && uv run pulumi preview
 
 # Deploy infrastructure changes
-deploy: build set-test-user-password
+deploy: build sync-test-user-secret
     cd infra && uv run pulumi up
 
 # Destroy all deployed infrastructure
 destroy:
     cd infra && uv run pulumi destroy
 
-# Set the Cognito test user's password (prompts, input hidden)
-set-test-user-password:
+# Create the Cognito test user credentials in AWS Secrets Manager (run once; not managed by Pulumi)
+create-test-user-secret:
     #!/usr/bin/env bash
     set -euo pipefail
+    read -p "Test user username [testuser@example.com]: " username
+    export TEST_USERNAME="${username:-testuser@example.com}"
     read -s -p "Test user password: " password
     echo
-    cd infra && uv run pulumi config set --secret testUserPassword "$password"
+    export TEST_PASSWORD="$password"
+    secret_json=$(uv run python -c "import json, os; print(json.dumps({'username': os.environ['TEST_USERNAME'], 'password': os.environ['TEST_PASSWORD']}))")
+    aws secretsmanager create-secret \
+        --name "{{test_user_secret_name}}" \
+        --secret-string "$secret_json"
 
-# Set the Cognito test user's password from a local file (first line, no trailing newline)
-set-test-user-password-from-file file:
+# Sync Cognito test user credentials from Secrets Manager into Pulumi config and the .http env file
+sync-test-user-secret:
     #!/usr/bin/env bash
     set -euo pipefail
-    password="$(head -n1 "{{file}}")"
-    cd infra && uv run pulumi config set --secret testUserPassword "$password"
+    secret_json=$(aws secretsmanager get-secret-value \
+        --secret-id "{{test_user_secret_name}}" \
+        --query SecretString --output text)
+    export TEST_USERNAME=$(echo "$secret_json" | uv run python -c "import json, sys; print(json.load(sys.stdin)['username'])")
+    export TEST_PASSWORD=$(echo "$secret_json" | uv run python -c "import json, sys; print(json.load(sys.stdin)['password'])")
+    export COGNITO_CLIENT_ID=$(cd infra && uv run pulumi stack output cognito_user_pool_client_id)
+    api_url=$(cd infra && uv run pulumi stack output api_url)
+    export BASE_URL="${api_url%/}"
+    (cd infra && uv run pulumi config set --secret testUserPassword "$TEST_PASSWORD")
+    uv run python -c "import json, os; from pathlib import Path; p = Path('requests/http-client.private.env.json'); d = json.loads(p.read_text()) if p.exists() else {}; d.setdefault('dev', {}); d['dev']['testUsername'] = os.environ['TEST_USERNAME']; d['dev']['testUserPassword'] = os.environ['TEST_PASSWORD']; d['dev']['cognitoClientId'] = os.environ['COGNITO_CLIENT_ID']; d['dev']['baseUrl'] = os.environ['BASE_URL']; p.write_text(json.dumps(d, indent=2) + chr(10))"

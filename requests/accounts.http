@@ -1,8 +1,8 @@
 ### Health check
 GET {{baseUrl}}/health
 
-### Log in (Cognito USER_PASSWORD_AUTH) - copy AuthenticationResult.IdToken
-# from the response into the {{token}} variable used by requests below.
+### Log in (Cognito USER_PASSWORD_AUTH) - saves the ID token into the
+# {{token}} global variable, used by the Authorization header below.
 POST https://cognito-idp.{{region}}.amazonaws.com/
 Content-Type: application/x-amz-json-1.1
 X-Amz-Target: AWSCognitoIdentityProviderService.InitiateAuth
@@ -11,10 +11,39 @@ X-Amz-Target: AWSCognitoIdentityProviderService.InitiateAuth
   "AuthFlow": "USER_PASSWORD_AUTH",
   "ClientId": "{{cognitoClientId}}",
   "AuthParameters": {
-    "USERNAME": "testuser@example.com",
+    "USERNAME": "{{testUsername}}",
     "PASSWORD": "{{testUserPassword}}"
   }
 }
+
+> {%
+    let raw = response.body;
+    let text;
+    if (typeof raw === "string") {
+        text = raw;
+    } else if (raw && typeof raw.length === "number") {
+        // Cognito's application/x-amz-json-1.1 content type isn't recognized
+        // as JSON, so the client hands back the raw bytes as a numeric array
+        // instead of decoding them to text.
+        text = "";
+        for (let i = 0; i < raw.length; i++) {
+            text += String.fromCharCode(raw[i]);
+        }
+    } else {
+        text = JSON.stringify(raw);
+    }
+    const body = JSON.parse(text);
+
+    const idToken = body && body.AuthenticationResult && body.AuthenticationResult.IdToken;
+
+    client.test("login response contains an ID token", function () {
+        client.assert(!!idToken, "No IdToken found. Response body was: " + JSON.stringify(body));
+    });
+
+    if (idToken) {
+        client.global.set("token", idToken);
+    }
+%}
 
 ### Create account
 POST {{baseUrl}}/v1/accounts
